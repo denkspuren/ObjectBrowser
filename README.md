@@ -8,7 +8,7 @@ Ein lokales Lehr- und Experimentierwerkzeug für Programmieren 1. ObjectBrowser 
 
 Voraussetzungen:
 
-- Vollständiges **JDK 25** (nicht nur eine JRE) und ein moderner Browser.
+- Vollständiges **JDK 25** oder höher (nicht nur eine JRE) und ein moderner Browser.
 - Viz.js ist im Release enthalten. Natives Graphviz mit `dot` und `neato` ist nur eine optionale Alternative.
 - Keine Maven- oder Gradle-Installation. Node.js/npm wird nur benötigt, wenn Entwickler die mitgelieferte Bibliothek aktualisieren wollen.
 
@@ -77,8 +77,7 @@ Die Auswahl **Renderer: Auto** bevorzugt Viz.js, sofern es vorhanden und für da
 Im entpackten Projektverzeichnis ausführen, also dort, wo `ObjectBrowser.java` und `web/` liegen:
 
 ```sh
-javac -encoding UTF-8 ObjectBrowser.java Recorder.java Graphviz.java
-java ObjectBrowser examples/Radial.java
+java ObjectBrowser.java examples/Radial.java
 ```
 
 Unter Windows PowerShell kann derselbe Befehl mit `examples\Radial.java` geschrieben werden. Dateipfade mit Leerzeichen in Anführungszeichen setzen.
@@ -86,10 +85,10 @@ Unter Windows PowerShell kann derselbe Befehl mit `examples\Radial.java` geschri
 Anschließend <http://localhost:8080> öffnen. Der zweite Parameter erlaubt einen anderen Port:
 
 ```sh
-java ObjectBrowser examples/Inheritance.java 9090
+java ObjectBrowser.java examples/Inheritance.java 9090
 ```
 
-Ctrl+C beendet den Server. Unter JDK 25 sollte aus einem noch nicht kompilierten Projektverzeichnis auch der Multi-File-Source-Launcher `java ObjectBrowser.java examples/Radial.java` funktionieren; dieser Startweg ist noch nicht praktisch geprüft. Der explizite javac/java-Weg ist getestet. Java 21 wurde für Entwicklungstests mit der Compact-Source-File-Vorschau verwendet; die Zielversion bleibt Java 25.
+Ctrl+C beendet den Server. Java 21 wurde für Entwicklungstests mit der Compact-Source-File-Vorschau verwendet; die Zielversion bleibt Java 25.
 
 ## Beispiele
 
@@ -140,4 +139,4 @@ Mit **Datei öffnen …** lassen sich vorhandene Java-Dateien im Projektverzeich
 
 ## Weiterverteilung
 
-Die mitgelieferte Viz.js-Lizenz ist die Lizenz der Drittbibliothek, nicht die Lizenz des ObjectBrowser. Vor einer öffentlichen Veröffentlichung auch die Lizenz- und Hinweispflichten der eingebetteten Graphviz-Komponenten überprüfen und eine eigene Projektlizenz festlegen.
+Die mitgelieferte Viz.js-Lizenz ist die Lizenz der Drittbibliothek (MIT-Lizenz).

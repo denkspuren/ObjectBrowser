@@ -1,6 +1,6 @@
 # Mitarbeit und Quellcodequalität
 
-ObjectBrowser ist auch als Vorzeigeprojekt für Studierende gedacht. Der Quellcode ist deshalb nicht nur ein technisches Mittel zum Zweck, sondern Teil des Lehrmaterials.
+ObjectBrowser ist auch als Beteiligungsprojekt für Studierende gedacht. Der Quellcode ist deshalb nicht nur ein technisches Mittel zum Zweck, sondern Teil des Lehrmaterials.
 
 ## Formatierung und Stil
 
@@ -17,8 +17,3 @@ ObjectBrowser ist auch als Vorzeigeprojekt für Studierende gedacht. Der Quellco
 3. DESIGN.md fortschreiben (Entscheidungen und Alternativen), CHANGELOG.md und TESTING.md aktualisieren. Nicht getestete Plattformen und Abhängigkeiten ehrlich benennen.
 4. Keine kompilierten `.class`-Dateien, npm-Installationsverzeichnisse oder lokalen temporären Dateien committen. Abhängigkeiten pinnen und bei erfolgreicher npm-Installation die Lockdatei ergänzen.
 
-## Vor einer öffentlichen GitHub-Veröffentlichung
-
-- Eine Projektlizenz durch den Projektinhaber festlegen und als `LICENSE` ergänzen. Version 0.3 trifft bewusst keine Lizenzentscheidung für das Projekt.
-- Die Bedingungen und Lizenzhinweise eingebundener Drittbibliotheken prüfen, insbesondere für die ab 0.3 mitgelieferte Viz.js-Bibliothek und deren eingebettete Graphviz-Komponenten. Die vorhandene Drittbibliothekslizenz erhalten; sie ersetzt keine Projektlizenz.
-- Java 25, Windows und macOS sowie den optionalen WASM-Renderer praktisch testen. Die lokale Sicherheitsgrenze im README beibehalten; eine öffentliche GitHub-Veröffentlichung bedeutet nicht, dass der Server als öffentlich zugänglicher Dienst geeignet ist.
