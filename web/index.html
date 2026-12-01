@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ObjectBrowser</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header>
+        <strong>ObjectBrowser <small>0.3</small></strong>
+        <button id="open-file">Datei öffnen …</button>
+        <span id="filename"></span>
+        <span id="rendererstatus"></span>
+        <span id="status">Verbinde …</span>
+    </header>
+    <main>
+        <section class="source">
+            <div class="toolbar">
+                <button id="save">Speichern &amp; ausführen</button>
+                <label><input id="auto" type="checkbox" checked> Auto</label>
+                <span id="editstatus"></span>
+            </div>
+            <div class="editor">
+                <div class="line-layer" aria-hidden="true">
+                    <div id="current-line" hidden></div>
+                </div>
+                <pre id="highlight" aria-hidden="true"></pre>
+                <textarea id="code" spellcheck="false" autocorrect="off" autocapitalize="off"
+                          wrap="off" aria-label="Java-Quellcode"></textarea>
+            </div>
+            <div class="line" id="line"></div>
+            <h3>Programmausgabe / Diagnose</h3>
+            <pre id="output"></pre>
+            <details>
+                <summary>@viz-Protokoll bis zum aktuellen Schritt</summary>
+                <pre id="layoutlog"></pre>
+            </details>
+        </section>
+        <div id="splitter" role="separator" tabindex="0" aria-label="Fensterbreite ändern"
+             aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="40"></div>
+        <section class="view">
+            <div class="toolbar">
+                <button id="first" title="Erster Schritt">|◀</button>
+                <button id="prev" title="Vorheriger Schritt">◀</button>
+                <button id="play">▶ / Pause</button>
+                <button id="reverse">◀ / Pause</button>
+                <button id="next" title="Nächster Schritt">▶</button>
+                <button id="last" title="Letzter Schritt">▶|</button>
+                <input id="seek" type="range" min="0" max="0" value="0" aria-label="Ausführungsschritt">
+                <span id="step"></span>
+            </div>
+            <div class="toolbar">
+                <label>Layout
+                    <select id="mode">
+                        <option value="hybrid">Relativ + automatisch</option>
+                        <option value="auto">Automatisch (dot)</option>
+                    </select>
+                </label>
+                <label>Richtung
+                    <select id="direction">
+                        <option>TB</option>
+                        <option>LR</option>
+                        <option>BT</option>
+                        <option>RL</option>
+                    </select>
+                </label>
+                <label><input type="checkbox" id="implicit"> Arrays abstrahieren</label>
+                <label><input type="checkbox" id="labels"> Feldnamen an Pfeilen</label>
+                <button id="minus">−</button>
+                <button id="plus">+</button>
+                <button id="fit">Einpassen</button>
+                <button id="dot">DOT kopieren</button>
+                <label>Renderer
+                    <select id="backend">
+                        <option value="auto">Auto</option>
+                        <option value="native">Nativ</option>
+                        <option value="browser">Viz.js (WASM)</option>
+                    </select>
+                </label>
+            </div>
+            <div id="warning"></div>
+            <div id="viewport">
+                <div id="graph"></div>
+            </div>
+            <div class="toolbar">
+                <span id="selection">Objekt anklicken oder ziehen</span>
+                <button id="copy" disabled>Kommentar kopieren</button>
+                <button id="insert" disabled>Kommentar übernehmen</button>
+            </div>
+            <div class="toolbar">
+                <label>Farbe <input type="color" id="color" value="#438266"></label>
+                <label>Form
+                    <select id="shape">
+                        <option>box</option>
+                        <option>rounded</option>
+                        <option>ellipse</option>
+                        <option>circle</option>
+                    </select>
+                </label>
+                <button id="style" disabled>Stil vorschlagen</button>
+                <code id="proposal"></code>
+            </div>
+        </section>
+    </main>
+    <dialog id="file-dialog">
+        <h2>Java-Datei öffnen</h2>
+        <label>Arbeitsbereich
+            <select id="file-root">
+                <option value="project">Projektverzeichnis</option>
+                <option value="initial">Verzeichnis der Startdatei</option>
+            </select>
+        </label>
+        <div class="toolbar">
+            <button id="file-up">↑ Übergeordnet</button>
+            <span id="file-path"></span>
+        </div>
+        <div id="file-list"></div>
+        <p id="file-error" role="alert"></p>
+        <button id="file-close">Schließen</button>
+    </dialog>
+    <script src="/graph-model.js"></script>
+    <script src="/layout.js"></script>
+    <script src="/renderer.js"></script>
+    <script src="/app.js"></script>
+</body>
+</html>

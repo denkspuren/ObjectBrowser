@@ -1,0 +1,9 @@
+{
+    "name": "objectbrowser",
+    "version": "0.3.0",
+    "private": true,
+    "description": "Optional in-browser Graphviz renderer for ObjectBrowser",
+    "dependencies": {
+        "@viz-js/viz": "3.9.0"
+    }
+}
