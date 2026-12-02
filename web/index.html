@@ -30,6 +30,7 @@
                           wrap="off" aria-label="Java-Quellcode"></textarea>
             </div>
             <div class="line" id="line"></div>
+            <div class="line" id="changes" aria-live="polite"></div>
             <h3>Programmausgabe / Diagnose</h3>
             <pre id="output"></pre>
             <details>
@@ -67,6 +68,8 @@
                 </label>
                 <label><input type="checkbox" id="implicit"> Arrays abstrahieren</label>
                 <label><input type="checkbox" id="labels"> Feldnamen an Pfeilen</label>
+                <label><input type="checkbox" id="object-changes" checked> Änderungen</label>
+                <label>Codepfeilfarbe <input type="color" id="change-arrow-color" value="#64748b"></label>
                 <button id="minus">−</button>
                 <button id="plus">+</button>
                 <button id="fit">Einpassen</button>
@@ -102,6 +105,7 @@
                 <code id="proposal"></code>
             </div>
         </section>
+        <svg id="change-arrows" aria-hidden="true"></svg>
     </main>
     <dialog id="file-dialog">
         <h2>Java-Datei öffnen</h2>

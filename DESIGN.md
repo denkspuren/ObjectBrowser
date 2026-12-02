@@ -76,6 +76,7 @@ Sicherheitsgrenze: ausschließlich vertrauenswürdige lokale Programme und DOT-D
 
 | Datum | Entscheidung | Status |
 | --- | --- | --- |
+| 2026-12-02 | Änderungspfeile und lokale Variablen-Scopes aus benachbarten JDI-Snapshots | implementiert, Browserintegrationstest ergänzt |
 | 2026-12-01 | Generischer Recorder statt Spezialfälle Node/Cursor | implementiert |
 | 2026-12-01 | JDI-Snapshot-Modell und kleine @viz-Sprache | implementierter Kern |
 | 2026-12-01 | Dynamische println-Direktiven synchron über JDI | System.out.println(String) getestet |
@@ -128,6 +129,14 @@ Die Abhängigkeit konnte wegen DNS/Netzwerkbeschränkungen nicht installiert wer
 ### E12: Deklarierter Typ und Laufzeittyp (umgesetzt)
 
 Der Recorder liest zusätzlich `LocalVariable.typeName()` aus und speichert ihn in `Entry.declaredType` der lokalen Variablen. Er erfindet keine Typhierarchie: Die Objektüberschrift verwendet weiterhin `ObjectReference.referenceType().name()`. `ReferenceType.allFields()` erfasst geerbte Instanzfelder einschließlich privater Felder. Statische und synthetische Felder bleiben bewusst ausgeschlossen. Klassenspezifische @viz-Stile gelten für den exakten einfachen Laufzeittyp, nicht automatisch für Unterklassen. Gleichnamige verdeckte Felder und die Visualisierung von Klassenhierarchien bleiben offene Themen. Die neuen Experimente DoublyLinkedList, Inheritance und SharedArrays und ihre Aufgaben ergänzen das Lehrmaterial.
+
+### E13: Änderungen zwischen JDI-Snapshots (umgesetzt)
+
+Die Checkbox **Objektänderungen** vergleicht den ausgewählten Snapshot mit seinem direkten Vorgänger. Neue Objekt-IDs werden in der Grafik hervorgehoben; Objekte, die aus dem aktuell von lokalen Variablen erreichbaren Graphen verschwinden, erscheinen als gestrichelte Hinweise ohne Felder oder Referenzkanten. Pfeile führen von der Quellzeile, die zwischen diesen beiden Erfassungen ausgeführt wurde, zu den sichtbaren Änderungsmarkierungen. Die Anzeige ist rein visuell und ändert weder JDI-Daten noch das untersuchte Programm.
+
+Ein Snapshot kann nicht belegen, ob ein nicht mehr erreichbares Objekt tatsächlich durch Garbage Collection gelöscht wurde; deshalb lautet die Anzeige „nicht mehr erreichbar“. Der erste Snapshot hat keine Vergleichsbasis. Änderungen, die ohne dazwischenliegenden Erfassungsschritt auftreten, bleiben unsichtbar. Diese Lösung verwendet vorhandene Snapshots, statt zusätzliche JDI-Ereignisse oder eine Heap-/GC-Beobachtung vorzutäuschen.
+
+Die aktuell sichtbaren lokalen Variablen stammen direkt aus `StackFrame.visibleVariables()`. Ein Vergleich der Wurzeln benachbarter Snapshots erkennt Variablen, die den Scope verlassen haben. Ihr letzter Wert wird nicht als aktiver Verweis weitergeführt: Für genau einen Übergangssnapshot zeigt ein durchgestrichener Kasten „Scope beendet“, danach ist er entfernt. Die Farbauswahl **Codepfeilfarbe** gestaltet nur die Pfeile zwischen Editorzeile und Objektänderungen; sie verändert weder Objektfarben noch JDI-Daten.
 
 | Datum | Entscheidung | Status |
 | --- | --- | --- |

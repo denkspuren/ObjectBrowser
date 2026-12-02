@@ -11,6 +11,7 @@ let fileDirectory = [];
 let fileRequest = 0;
 let editorSelection = null;
 let lastDot = '', selected = null, proposal = '', markedLine = null;
+let activeChanges = {created: [], removed: [], line: null};
 
 // The editor uses a transparent textarea above a syntax-highlighted pre.
 // A third, independent background layer marks the active source line.
@@ -64,6 +65,139 @@ function syncScroll() {
     $('highlight').scrollTop = code.scrollTop;
     $('highlight').scrollLeft = code.scrollLeft;
     updateLineMarker();
+    updateChangeArrows();
+}
+
+function frameChanges(frameIndex) {
+    if (frameIndex < 1) return {created: [], removed: [], expiredRoots: [], line: null};
+    const previous = data.frames[frameIndex - 1];
+    const current = data.frames[frameIndex];
+    const previousObjects = new Map(previous.objects.map(object => [object.id, object]));
+    const currentIds = new Set(current.objects.map(object => object.id));
+    const previousIds = new Set(previousObjects.keys());
+    const rootKey = root => JSON.stringify([root.name, root.declaredType]);
+    const currentRoots = new Set(current.roots.map(rootKey));
+    return {
+        created: current.objects.filter(object => !previousIds.has(object.id)),
+        removed: previous.objects.filter(object => !currentIds.has(object.id)),
+        expiredRoots: previous.roots.filter(root => !currentRoots.has(rootKey(root))),
+        line: previous.line
+    };
+}
+
+function describeChanges(changes, frameIndex) {
+    if (frameIndex < 1) return 'Kein vorheriger Snapshot zum Vergleichen.';
+    const entries = [
+        ...changes.created.map(object => `Neu sichtbar: #${object.id} ${object.type}`),
+        ...changes.removed.map(object => `Nicht mehr erreichbar: #${object.id} ${object.type}`),
+        ...changes.expiredRoots.map(root => `Scope verlassen: ${root.name}`)
+    ];
+    return entries.length
+        ? `Änderungen nach Zeile ${changes.line}: ${entries.join(' · ')}`
+        : 'Keine Änderungen zwischen diesen Schritten.';
+}
+
+function sourceLineEnd(line) {
+    const lines = code.value.split('\n');
+    if (line < 1 || line > lines.length) return null;
+    let lineStart = 0;
+    for (let i = 0; i < line - 1; i++) lineStart += lines[i].length + 1;
+    const lineEnd = lineStart + lines[line - 1].length;
+    const walker = document.createTreeWalker($('highlight'), NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let nodeStart = 0, node;
+    while ((node = walker.nextNode())) {
+        const nodeEnd = nodeStart + node.textContent.length;
+        if (lineEnd <= nodeEnd) {
+            const offset = lineEnd - nodeStart;
+            range.setStart(node, offset);
+            range.collapse(true);
+            let bounds = range.getBoundingClientRect();
+            if (!bounds.height && lineEnd > lineStart) {
+                range.setStart(node, offset - 1);
+                range.setEnd(node, offset);
+                bounds = range.getBoundingClientRect();
+                return {x: bounds.right, y: bounds.top + bounds.height / 2};
+            }
+            if (bounds.height) return {x: bounds.left, y: bounds.top + bounds.height / 2};
+            const style = getComputedStyle(code);
+            return {
+                x: code.getBoundingClientRect().left + parseFloat(style.paddingLeft) - code.scrollLeft,
+                y: code.getBoundingClientRect().top + parseFloat(style.paddingTop) +
+                    (line - 1) * lineMetrics().height - code.scrollTop + lineMetrics().height / 2
+            };
+        }
+        nodeStart = nodeEnd;
+    }
+    return null;
+}
+
+function updateChangeArrows() {
+    const overlay = $('change-arrows');
+    overlay.replaceChildren();
+    if (!$('object-changes').checked || dirty || code.value !== data.source ||
+        activeChanges.line < 1 || (!activeChanges.created.length && !activeChanges.removed.length)) return;
+    const main = document.querySelector('main');
+    const bounds = main.getBoundingClientRect();
+    overlay.setAttribute('viewBox', `0 0 ${main.clientWidth} ${main.clientHeight}`);
+    const source = sourceLineEnd(activeChanges.line);
+    if (!source) return;
+    const sourceY = source.y;
+    const sourceX = source.x;
+    const editor = document.querySelector('.editor').getBoundingClientRect();
+    if (sourceY < editor.top || sourceY > editor.bottom) return;
+
+    const nodes = new Map([...document.querySelectorAll('#graph .node')]
+        .map(node => [node.dataset.id, node]));
+    const targets = [
+        ...activeChanges.created.map(object => ({id: object.id, kind: 'created'})),
+        ...activeChanges.removed.map(object => ({id: 'removed:' + object.id, kind: 'removed'}))
+    ];
+    const arrowColor = $('change-arrow-color').value;
+    const namespace = 'http://www.w3.org/2000/svg';
+    const defs = document.createElementNS(namespace, 'defs');
+    for (const kind of ['created', 'removed']) {
+        const marker = document.createElementNS(namespace, 'marker');
+        marker.setAttribute('id', kind + '-arrowhead');
+        marker.setAttribute('viewBox', '0 0 10 10');
+        marker.setAttribute('refX', '9');
+        marker.setAttribute('refY', '5');
+        marker.setAttribute('markerWidth', '7');
+        marker.setAttribute('markerHeight', '7');
+        marker.setAttribute('orient', 'auto-start-reverse');
+        const head = document.createElementNS(namespace, 'path');
+        head.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z');
+        head.setAttribute('fill', arrowColor);
+        marker.append(head);
+        defs.append(marker);
+    }
+    overlay.append(defs);
+    for (const target of targets) {
+        const node = nodes.get(target.id);
+        if (!node) continue;
+        const nodeBounds = node.getBoundingClientRect();
+        const centerX = nodeBounds.left + nodeBounds.width / 2;
+        const centerY = nodeBounds.top + nodeBounds.height / 2;
+        const dx = sourceX - centerX;
+        const dy = sourceY - centerY;
+        const scale = Math.min(
+            nodeBounds.width / 2 / Math.max(Math.abs(dx), 0.01),
+            nodeBounds.height / 2 / Math.max(Math.abs(dy), 0.01)
+        );
+        const endX = centerX + dx * scale;
+        const endY = centerY + dy * scale;
+        const startX = sourceX;
+        const startY = sourceY;
+        const controlX = (startX + endX) / 2;
+        const path = document.createElementNS(namespace, 'path');
+        path.classList.add(target.kind);
+        path.dataset.kind = target.kind;
+        path.style.stroke = arrowColor;
+        path.setAttribute('d', `M ${startX - bounds.left} ${startY - bounds.top} ` +
+            `C ${controlX - bounds.left} ${startY - bounds.top}, ` +
+            `${controlX - bounds.left} ${endY - bounds.top}, ${endX - bounds.left} ${endY - bounds.top}`);
+        overlay.append(path);
+    }
 }
 
 function edit() {
@@ -99,6 +233,11 @@ async function save() {
 async function render() {
     const token = ++renderToken;
     const frame = data.frames[index];
+    const showChanges = $('object-changes').checked;
+    activeChanges = showChanges
+        ? frameChanges(index) : {created: [], removed: [], expiredRoots: [], line: null};
+    $('changes').textContent = frame && showChanges ? describeChanges(activeChanges, index) : '';
+    $('change-arrows').replaceChildren();
     $('step').textContent = frame ? `${index + 1}/${data.frames.length}` : '0/0';
     $('seek').max = Math.max(0, data.frames.length - 1);
     $('seek').value = index;
@@ -114,7 +253,7 @@ async function render() {
         $('graph').textContent = data.status === 'Compilerfehler' ? data.output : data.status || 'Noch keine Aufzeichnung';
         return;
     }
-    const graph = model(frame, data.source, $('implicit').checked);
+    const graph = model(frame, data.source, $('implicit').checked, activeChanges);
     // A lone center directive does not change dot's layout. Only real relative
     // constraints need the second (fixed-position) Graphviz pass.
     const fixed = $('mode').value === 'hybrid' && [...graph.constraints.values()].some(rule => rule.anchor);
@@ -155,10 +294,16 @@ function installSvg(text) {
     for (const group of actual.querySelectorAll('.node')) {
         const id = group.querySelector('title')?.textContent?.slice(1);
         group.dataset.id = id;
-        group.onclick = () => select(id);
+        if (activeChanges.created.some(object => object.id === id)) group.classList.add('created');
+        if (id?.startsWith('removed:')) group.classList.add('removed');
+        if (id?.startsWith('expired-variable:')) group.classList.add('expired-variable');
+        group.onclick = () => {
+            if (!group.classList.contains('removed')) select(id);
+        };
         if (id === selected) group.classList.add('selected');
     }
     installDrag(actual);
+    updateChangeArrows();
 }
 
 function resizeGraph() {
@@ -167,6 +312,7 @@ function resizeGraph() {
         svg.style.width = Number(svg.dataset.w) * zoom + 'px';
         svg.style.height = Number(svg.dataset.h) * zoom + 'px';
     }
+    updateChangeArrows();
 }
 
 function go(step) {
@@ -291,6 +437,7 @@ function bindSplitter() {
         main.style.setProperty('--split', percent + '%');
         splitter.setAttribute('aria-valuenow', Math.round(percent));
         updateLineMarker();
+        updateChangeArrows();
     }
     function vertical() {
         return matchMedia('(max-width: 800px)').matches;
@@ -396,6 +543,7 @@ function bindControls() {
     bindSplitter();
     bindFiles();
     window.addEventListener('resize', updateLineMarker);
+    window.addEventListener('resize', updateChangeArrows);
     code.onscroll = syncScroll;
     code.oninput = edit;
     code.onkeydown = event => {
@@ -434,7 +582,8 @@ function bindControls() {
     $('seek').oninput = event => { stop(); go(+event.target.value); };
     $('play').onclick = () => play(1);
     $('reverse').onclick = () => play(-1);
-    for (const id of ['mode', 'direction', 'implicit', 'labels', 'backend']) $(id).onchange = render;
+    for (const id of ['mode', 'direction', 'implicit', 'labels', 'object-changes', 'backend']) $(id).onchange = render;
+    $('change-arrow-color').oninput = updateChangeArrows;
     $('minus').onclick = () => { zoom = Math.max(0.15, zoom / 1.2); resizeGraph(); };
     $('plus').onclick = () => { zoom = Math.min(5, zoom * 1.2); resizeGraph(); };
     $('fit').onclick = fitGraph;
@@ -445,6 +594,7 @@ function bindControls() {
             resizeGraph();
         }
     }, {passive: false});
+    $('viewport').addEventListener('scroll', updateChangeArrows);
     $('dot').onclick = () => navigator.clipboard.writeText(lastDot);
 }
 
