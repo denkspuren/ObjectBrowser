@@ -7,6 +7,8 @@
 - Viz.js-Standalone und MIT-Lizenz aus der Anwenderlieferung integriert; keine npm- oder Graphviz-Installation für den Browsermodus.
 - Zehn neue Beispiele: Stack, Queue, Ring, BinarySearchTree, Copying, AdjacencyGraph, Association, ArrayBuffer, FieldHiding, HashBuckets.
 - Gleichnamige geerbte Felder werden für die Anzeige qualifiziert.
+- Optionale Objektänderungsanzeige: neu sichtbare und nicht mehr erreichbare Objekte werden markiert, mit Pfeilen zur auslösenden Quellzeile.
+- Farbe der Codepfeile einstellbar; lokale Variablen werden beim Verlassen ihres Scopes für einen Snapshot durchgestrichen angezeigt.
 - Relatives Layout bewusst unverändert; weitere Layoutarbeit und Nim-Aufrufbaum zurückgestellt.
 
 

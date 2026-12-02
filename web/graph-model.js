@@ -49,7 +49,7 @@ function angle(text) {
     return compass[text] ?? (/^[-+]?\d+(?:\.\d+)?°?$/.test(text) ? parseFloat(text) : NaN);
 }
 
-function model(frame, source, implicit) {
+function model(frame, source, implicit, changes = {created: [], removed: [], expiredRoots: []}) {
     const rules = [...classRules(source), ...frame.rules];
     const nodes = [], edges = [], warnings = [];
     const byId = new Map(frame.objects.map(object => [object.id, object]));
@@ -143,6 +143,26 @@ function model(frame, source, implicit) {
         });
         addEdge(id, 'p0', root.value.ref, '', '', '');
     }
+    for (const [i, root] of (changes.expiredRoots || []).entries()) {
+        nodes.push({
+            id: 'expired-variable:' + i,
+            title: root.name,
+            declaredType: root.declaredType,
+            rows: [{name: '', value: {ref: null, text: 'Scope beendet'}, port: 'p0'}],
+            style: {color: '#c2413b'},
+            variable: true,
+            expired: true
+        });
+    }
+    for (const object of changes.removed) {
+        nodes.push({
+            id: 'removed:' + object.id,
+            title: 'Nicht mehr erreichbar #' + object.id + '\n' + short(object.type),
+            rows: [],
+            style: {},
+            removed: true
+        });
+    }
     const visible = new Set(nodes.map(node => node.id));
     for (const node of nodes) {
         for (const row of node.rows) {
@@ -181,11 +201,17 @@ function nodeDot(node, position) {
     const extra = position ? `,pos="${position.x},${position.y}!"` : '';
     const shape = node.style.shape;
     const id = q('o' + node.id);
+    if (node.removed) {
+        return `${id} [shape=box,style="dashed,filled",color="#c2413b",fontcolor="#9f2d27",` +
+            `fillcolor="#fff1f2",label=${q(node.title)}${extra}];`;
+    }
     if (node.variable) {
         // A variable is a named reference/value, not another heap object.
+        const textColor = node.expired ? '#9f2d27' : '#315985';
+        const background = node.expired ? '#fff1f2' : '#e4edf9';
         const label = `<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" ` +
-            `COLOR="${esc(tint)}" BGCOLOR="#e4edf9"><TR>` +
-            `<TD PORT="p0L"><FONT COLOR="#315985"><B>${esc(node.declaredType ? short(node.declaredType) + " " + node.title : node.title)}</B></FONT></TD>` +
+            `COLOR="${esc(tint)}" BGCOLOR="${background}"><TR>` +
+            `<TD PORT="p0L"><FONT COLOR="${textColor}"><B>${esc(node.declaredType ? short(node.declaredType) + " " + node.title : node.title)}</B></FONT></TD>` +
             `<TD PORT="p0">${esc(displayValue(node.rows[0].value))}</TD></TR></TABLE>>`;
         return `${id} [label=${label}${extra}];`;
     }

@@ -70,6 +70,103 @@ def run():
                 page.wait_for_selector('#graph svg .node',timeout=20000)
                 page.wait_for_function("document.querySelectorAll('#graph svg .node').length >= 19")
                 assert page.locator('#graph .edge').count()>=17
+                radial=(ROOT/'examples/Radial.java').read_text(encoding='utf-8')
+                changes_source='''class Marker {}
+void main() {
+    for (int i = 0; i < 1; i++) {
+        Marker object = new Marker();
+        object = null;
+    }
+    int after = 1;
+}
+'''
+                source.write_text(changes_source,encoding='utf-8')
+                changes_data=await_data(lambda d:d.get('source','').replace('\r\n','\n')==changes_source
+                    and d.get('status')=='Aufzeichnung vollständig')
+                created_index=removed_index=None
+                for i in range(1,len(changes_data['frames'])):
+                    before={o['id'] for o in changes_data['frames'][i-1]['objects']}
+                    after={o['id'] for o in changes_data['frames'][i]['objects']}
+                    if after-before: created_index=i
+                    if before-after: removed_index=i
+                assert created_index is not None and removed_index is not None,changes_data['frames']
+                page.wait_for_function("document.getElementById('code').value.includes('Marker object')")
+                page.wait_for_function("step => document.getElementById('step').textContent === step",
+                    arg=f"{len(changes_data['frames'])}/{len(changes_data['frames'])}")
+                def navigate(frame_index):
+                    page.evaluate("""index => {
+                        const seek=document.getElementById('seek');
+                        seek.value=index;
+                        seek.dispatchEvent(new Event('input',{bubbles:true}));
+                    }""",frame_index)
+                navigate(created_index)
+                page.wait_for_selector('#graph .node.created')
+                page.wait_for_function("document.querySelector('#change-arrows path[data-kind=\"created\"]')")
+                page.wait_for_function("""() => {
+                    const source = document.getElementById('code').value;
+                    const lines = source.split('\\n');
+                    const lineStart = lines.slice(0, 3).reduce((sum, line) => sum + line.length + 1, 0);
+                    const lineEnd = lineStart + lines[3].length;
+                    const walker = document.createTreeWalker(
+                        document.getElementById('highlight'), NodeFilter.SHOW_TEXT);
+                    let start = 0, node, endpoint;
+                    while ((node = walker.nextNode())) {
+                        const end = start + node.textContent.length;
+                        if (lineEnd <= end) {
+                            const range = document.createRange();
+                            range.setStart(node, lineEnd - start - 1);
+                            range.setEnd(node, lineEnd - start);
+                            endpoint = range.getBoundingClientRect().right;
+                            break;
+                        }
+                        start = end;
+                    }
+                    const main = document.querySelector('main').getBoundingClientRect();
+                    const d = document.querySelector('#change-arrows path[data-kind="created"]').getAttribute('d');
+                    return Math.abs(Number(d.match(/^M\\s+([-\\d.]+)/)[1]) - (endpoint - main.left)) < 1;
+                }""")
+                assert 'Änderungen nach Zeile 4' in page.locator('#changes').inner_text()
+                assert any(any(root['name']=='i' for root in frame['roots'])
+                    for frame in changes_data['frames']),changes_data['frames']
+                scope_exit_index=next((i for i in range(1,len(changes_data['frames']))
+                    if any(root['name']=='i' for root in changes_data['frames'][i-1]['roots'])
+                    and not any(root['name']=='i' for root in changes_data['frames'][i]['roots'])),None)
+                assert scope_exit_index is not None,changes_data['frames']
+                page.wait_for_function("[...document.querySelectorAll('#graph svg text')].some(" +
+                    "node=>node.textContent.includes('int i'))")
+                page.locator('#change-arrow-color').evaluate("""input => {
+                    input.value = '#123456';
+                    input.dispatchEvent(new Event('input', {bubbles: true}));
+                }""")
+                page.wait_for_function("""() => [...document.querySelectorAll('#change-arrows path')]
+                    .some(path => getComputedStyle(path).stroke === 'rgb(18, 52, 86)')""")
+                page.locator('#change-arrow-color').evaluate("""input => {
+                    input.value = '#64748b';
+                    input.dispatchEvent(new Event('input', {bubbles: true}));
+                }""")
+                navigate(removed_index)
+                page.wait_for_selector('#graph .node.removed')
+                page.wait_for_function("document.querySelector('#change-arrows path[data-kind=\"removed\"]')")
+                assert 'Nicht mehr erreichbar:' in page.locator('#changes').inner_text()
+                page.uncheck('#object-changes')
+                page.wait_for_function("!document.querySelector('#graph .node.removed') && " +
+                    "!document.querySelector('#change-arrows path') && !document.getElementById('changes').textContent")
+                page.check('#object-changes')
+                navigate(scope_exit_index)
+                page.wait_for_selector('#graph .node.expired-variable')
+                assert 'Scope verlassen: i' in page.locator('#changes').inner_text()
+                decorations=page.locator('#graph .node.expired-variable text').evaluate_all(
+                    "nodes => nodes.map(node => getComputedStyle(node).textDecorationLine)")
+                assert decorations and all('line-through' in value for value in decorations),decorations
+                navigate(scope_exit_index+1)
+                page.wait_for_function("!document.querySelector('#graph .node.expired-variable')")
+                source.write_text(radial,encoding='utf-8')
+                d=await_data(lambda d:d.get('source','').replace('\r\n','\n')==radial
+                    and d.get('status')=='Aufzeichnung vollständig')
+                page.wait_for_function("source => document.getElementById('code').value === source",arg=radial)
+                page.wait_for_function("document.getElementById('step').textContent === " +
+                    json.dumps(f"{len(d['frames'])}/{len(d['frames'])}"))
+                page.wait_for_function("document.querySelectorAll('#graph svg .node').length >= 19")
                 page.click('#fit');page.screenshot(path=str(ROOT/'tests/radial.png'))
                 assert_line_marker(page, end['line'])
                 assert_no_overlap(page)
@@ -80,7 +177,8 @@ def run():
                 assert_no_overlap(page)
                 # External source change then browser edit / save / compile error
                 alias=(ROOT/'examples/Aliasing.java').read_text(encoding='utf-8');source.write_text(alias, encoding='utf-8')
-                d2=await_data(lambda d:d.get('source')==alias and d.get('status')=='Aufzeichnung vollständig')
+                d2=await_data(lambda d:d.get('source','').replace('\r\n','\n')==alias
+                    and d.get('status')=='Aufzeichnung vollständig')
                 page.wait_for_function("document.getElementById('code').value.includes('Person a =')")
                 page.uncheck('#implicit');page.wait_for_function("[...document.querySelectorAll('#graph svg text')].some(x=>x.textContent.includes('Anna'))")
                 page.click('#fit');page.screenshot(path=str(ROOT/'tests/aliasing.png'))
@@ -89,7 +187,8 @@ def run():
                 final=d2['frames'][-1];root={r['name']:r['value']['ref'] for r in final['roots']};assert root['a']==root['b']!=root['c']
                 # Group constraints and actual SVG geometry.
                 group=(ROOT/'examples/Group.java').read_text(encoding='utf-8');source.write_text(group, encoding='utf-8')
-                d3=await_data(lambda d:d.get('source')==group and d.get('status')=='Aufzeichnung vollständig')
+                d3=await_data(lambda d:d.get('source','').replace('\r\n','\n')==group
+                    and d.get('status')=='Aufzeichnung vollständig')
                 f3=d3['frames'][-1]; gRules=[r for r in f3['rules'] if 'groupIndex=' in r['command']]
                 assert len(gRules)==8,gRules
                 page.wait_for_function("document.getElementById('code').value.includes('Acht Nachfolger als Gruppe')")

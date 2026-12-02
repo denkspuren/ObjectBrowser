@@ -102,7 +102,7 @@ Ctrl+C beendet den Server. Java 21 wurde für Entwicklungstests mit der Compact-
 | `Inheritance.java` | Geerbte und private Felder, deklarierter Typ und Laufzeittyp |
 | `SharedArrays.java` | Mehrdimensionale Arrays, unterschiedliche Zeilenlängen, gemeinsam referenzierte Zeilen |
 
-Zu jedem Experiment gibt es Beobachtungs- und Änderungsaufgaben in [examples/README.md](examples/README.md). Der Quellcode lässt sich direkt im Browser verändern. Gelb markiert ist die zum ausgewählten Snapshot gehörende Quellcodezeile; beim Editieren wird die Markierung ausgeblendet.
+Zu jedem Experiment gibt es Beobachtungs- und Änderungsaufgaben in [examples/README.md](examples/README.md). Der Quellcode lässt sich direkt im Browser verändern. Gelb markiert ist die zum ausgewählten Snapshot gehörende Quellcodezeile; beim Editieren wird die Markierung ausgeblendet. Die Checkbox **Änderungen** hebt neu erreichbare und nicht mehr erreichbare Objekte hervor und verbindet sie mit der ausführenden Quellzeile. Die Farbe dieser Codepfeile lässt sich einstellen.
 
 ## Projektstruktur
 

@@ -35,6 +35,8 @@ Wenn die Testumgebung Chromium-Loopback blockiert, unter Unix optional `OBJECTBR
 - Übernahme der generierten Kommentare in den Quelltext, Cursor-Zeichenpositionen im neuen Editor, Clipboard in einem echten Browser mit localhost-Origin.
 - Speziallayouts, umfassende Kollisions-/Kantenprüfung, stabile Positionen über Zeit, komplexe Gruppen jenseits der geprüften Reihe und widersprüchliche Layoutregeln. Ein einzelner Smoke-Test ist keine allgemeine Robustheitsgarantie.
 - Kein Sicherheitstest für nicht vertrauenswürdigen Code. Keine Last-/Multithreading-Tests.
+- Der Browser-Smoke-Test prüft zusätzlich die konfigurierbare Codepfeilfarbe und den Scope-Austritt der `for`-Schleifenvariable `i` einschließlich einmaligem Durchstreichen und anschließendem Entfernen.
+- Windows-Lauf am 2026-12-02 mit JDK 27: Die neuen Pfeilfarben-/Scope-Prüfungen und die übrigen Grafikbeispiele liefen durch. Der Gesamttest endete anschließend mit einem Timeout bei der abschließenden Compilerfehler-Anzeige; daher ist der Lauf kein vollständiger PASS.
 
 ## Version 0.2 – Regressionstest
 
